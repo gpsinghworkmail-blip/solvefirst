@@ -51,7 +51,8 @@ Edit `listings.json`. Each business:
 | `n` | Business name |
 | `c` | Tab: any, job, biz, home, food, beauty, travel |
 | `d` | Short description shown on the card |
-| `a` | Area, e.g. Liverpool |
+| `a` | Area label shown on the card, e.g. Liverpool |
+| `areas` | Suburbs/regions served, e.g. `["Liverpool","Parramatta"]`. The card ranks first and the AI recommends them only to people in those areas. `["Sydney"]` matches any NSW location; `["Australia"]` or `[]` = everywhere |
 | `p` | Phone number, shows a **Call** button |
 | `u` | Website, shows a **Visit** button |
 | `f: 1` | **Featured**: shown first on its tab |
@@ -65,9 +66,15 @@ Edit `listings.json`. Each business:
 | Featured | $25/week | Top of their category, Call and Website buttons, shown beside matching AI plans |
 | Pro | $79/week + $49 setup | Above Featured, named by the AI in answers, monthly leads report |
 
+## Quote requests and new businesses
+
+- Featured and Pro cards have a **Get a quote** button. Customer requests are saved and appear in the report, so you can pass them on (or charge per lead).
+- The **Request a spot** form saves business enquiries to the report.
+- Optional: add `PAYMENT_LINK_FEATURED` and `PAYMENT_LINK_PRO` (e.g. Stripe Payment Links). After a business requests a spot, they get a "pay now to start" link.
+
 ## Leads report
 
-Every listing counts **Shown** (appeared under an answer), **Website taps**, **Calls** and **AI mentions**, per month.
+Every listing counts **Shown**, **Website taps**, **Calls**, **Quote requests** and **AI mentions**, per month. The report also lists every quote request and every business asking for a spot.
 
 1. In your host, add `REPORT_KEY` = any long password you choose.
 2. Open `/report?key=YOUR_KEY` (add `&m=2026-12` for another month). Screenshot a business's row and send it to them each month.

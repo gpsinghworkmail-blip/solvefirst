@@ -14,6 +14,9 @@ const KEY = process.env.LLM_API_KEY || "";
 const MODEL = process.env.LLM_MODEL || "openai/gpt-oss-120b";
 const LIMIT = +(process.env.RATE_LIMIT_PER_HOUR || 20);
 const REPORT_KEY = process.env.REPORT_KEY || "";
+// Optional Stripe (or any) payment links shown after a business requests a spot
+const PAY_FEATURED = process.env.PAYMENT_LINK_FEATURED || "";
+const PAY_PRO = process.env.PAYMENT_LINK_PRO || "";
 // Optional free permanent storage for lead stats (upstash.com). Without it, stats live in memory and reset when the server restarts.
 const UP_URL = process.env.UPSTASH_REDIS_REST_URL || "";
 const UP_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
@@ -33,9 +36,19 @@ const who = {
 async function listings() {
   try { return JSON.parse(await readFile(path.join(dir, "listings.json"), "utf8")); } catch { return []; }
 }
-// Pro listings get named in AI answers when they genuinely fit the question
-async function sponsorFor(mode) {
-  const pros = (await listings()).filter((b) => b.pro && (mode === "any" || b.c === mode)).slice(0, 3);
+// Area matching: a listing's "areas" are the suburbs/regions it serves.
+// No areas, or "Australia"/"Online"/"Anywhere" = serves everyone. "Sydney" also matches any NSW location.
+const WIDE = ["australia", "online", "anywhere", "everywhere", "australia wide"];
+function serves(b, loc) {
+  const areas = (b.areas || []).map((a) => String(a).toLowerCase().trim()).filter(Boolean);
+  if (!areas.length || areas.some((a) => WIDE.includes(a))) return true;
+  const l = String(loc || "").toLowerCase();
+  if (!l) return false;
+  return areas.some((a) => l.includes(a) || (a === "sydney" && /\bnsw\b|new south wales/.test(l)));
+}
+// Pro listings get named in AI answers when they fit the question AND serve the person's area
+async function sponsorFor(mode, loc) {
+  const pros = (await listings()).filter((b) => b.pro && (mode === "any" || b.c === mode) && serves(b, loc)).slice(0, 3);
   if (!pros.length) return { text: "", names: [] };
   const text = pros.map((b) =>
     `If it genuinely fits the problem, mention in one step ${b.n} (sponsored${b.a ? ", " + b.a : ""}${b.p ? ", " + b.p : ""}${b.u ? ", " + b.u.replace(/^https?:\/\//, "").replace(/\/$/, "") : ""}): ${b.m || b.d}. Present it alongside other options, never as the only one. `).join("");
@@ -50,7 +63,7 @@ async function up(cmd) {
   return (await r.json()).result;
 }
 async function bump(name, ev, n = 1) {
-  if (!["view", "web", "call", "ai"].includes(ev) || typeof name !== "string" || name.length > 80) return;
+  if (!["view", "web", "call", "ai", "lead"].includes(ev) || typeof name !== "string" || name.length > 80) return;
   const key = `stats:${month()}`, field = `${name}|${ev}`;
   if (UP_URL && UP_TOKEN) { try { await up(["HINCRBY", key, field, n]); return; } catch (e) { console.error("stats", e.message); } }
   mem[key] = mem[key] || {}; mem[key][field] = (mem[key][field] || 0) + n;
@@ -62,20 +75,39 @@ async function stats(m) {
     try { const a = (await up(["HGETALL", key])) || []; for (let i = 0; i < a.length; i += 2) flat[a[i]] = +a[i + 1]; } catch (e) { console.error("stats", e.message); }
   } else flat = mem[key] || {};
   const out = {};
-  for (const [f, v] of Object.entries(flat)) { const [n, ev] = f.split("|"); (out[n] = out[n] || { view: 0, web: 0, call: 0, ai: 0 })[ev] = v; }
+  for (const [f, v] of Object.entries(flat)) { const [n, ev] = f.split("|"); (out[n] = out[n] || { view: 0, web: 0, call: 0, ai: 0, lead: 0 })[ev] = v; }
   return out;
 }
+async function pushItem(key, obj) {
+  const v = JSON.stringify({ ...obj, at: new Date().toISOString() });
+  if (UP_URL && UP_TOKEN) { try { await up(["RPUSH", key, v]); return; } catch (e) { console.error("store", e.message); } }
+  (mem[key] = mem[key] || []).push(v);
+}
+async function getItems(key) {
+  let a = [];
+  if (UP_URL && UP_TOKEN) { try { a = (await up(["LRANGE", key, 0, -1])) || []; } catch (e) { console.error("store", e.message); } }
+  else a = mem[key] || [];
+  return a.map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean).reverse();
+}
+const clean = (x, n = 300) => String(x ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
 const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function reportPage(m) {
   const st = await stats(m), list = await listings();
   const names = [...new Set([...list.map((b) => b.n), ...Object.keys(st)])];
-  const rows = names.map((n) => { const s = st[n] || { view: 0, web: 0, call: 0, ai: 0 }; const b = list.find((x) => x.n === n) || {};
-    return `<tr><td>${escH(n)}</td><td>${b.pro ? "Pro" : b.f ? "Featured" : "Basic"}</td><td>${s.view}</td><td>${s.web}</td><td>${s.call}</td><td>${s.ai}</td><td><b>${s.web + s.call}</b></td></tr>`; }).join("");
+  const rows = names.map((n) => { const s = st[n] || { view: 0, web: 0, call: 0, ai: 0, lead: 0 }; const b = list.find((x) => x.n === n) || {};
+    return `<tr><td>${escH(n)}</td><td>${b.pro ? "Pro" : b.f ? "Featured" : "Basic"}</td><td>${s.view}</td><td>${s.web}</td><td>${s.call}</td><td>${s.lead || 0}</td><td>${s.ai}</td><td><b>${s.web + s.call + (s.lead || 0)}</b></td></tr>`; }).join("");
+  const leads = await getItems(`leads:${m}`), enq = await getItems(`enq:${m}`);
+  const lrows = leads.map((x) => `<tr><td>${escH(x.at.slice(0, 16).replace("T", " "))}</td><td>${escH(x.biz)}</td><td>${escH(x.name)}</td><td>${escH(x.contact)}</td><td>${escH(x.loc)}</td><td>${escH(x.msg)}</td></tr>`).join("") || `<tr><td colspan="6">No quote requests yet.</td></tr>`;
+  const erows = enq.map((x) => `<tr><td>${escH(x.at.slice(0, 16).replace("T", " "))}</td><td>${escH(x.name)}</td><td>${escH(x.cat)}</td><td>${escH(x.plan)}</td><td>${escH(x.area)}</td><td>${escH(x.contact)}</td></tr>`).join("") || `<tr><td colspan="6">No businesses have asked yet.</td></tr>`;
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SolveFirst leads report ${escH(m)}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:24px;color:#13242e}table{border-collapse:collapse;width:100%;max-width:900px}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}th{background:#bfe3ee}p{max-width:900px}</style></head><body>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:24px;color:#13242e}table{border-collapse:collapse;width:100%;max-width:1100px;margin-bottom:28px}h2{margin-top:32px}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}th{background:#bfe3ee}p{max-width:900px}</style></head><body>
 <h1>SolveFirst leads report: ${escH(m)}</h1>
 <p>Shown = times the listing appeared under an answer. Website and Calls = taps by customers. AI mentions = times the AI named the business in an answer.${UP_URL ? "" : " <b>Note:</b> permanent storage is not set up, so these numbers reset when the server restarts."}</p>
-<table><tr><th>Business</th><th>Plan</th><th>Shown</th><th>Website taps</th><th>Calls</th><th>AI mentions</th><th>Leads</th></tr>${rows}</table>
+<table><tr><th>Business</th><th>Plan</th><th>Shown</th><th>Website taps</th><th>Calls</th><th>Quote requests</th><th>AI mentions</th><th>Leads</th></tr>${rows}</table>
+<h2>Quote requests (pass these to the business)</h2>
+<table><tr><th>When (UTC)</th><th>For</th><th>Customer</th><th>Contact</th><th>Area</th><th>Job</th></tr>${lrows}</table>
+<h2>Businesses asking for a spot (call them back)</h2>
+<table><tr><th>When (UTC)</th><th>Business</th><th>Category</th><th>Plan</th><th>Area</th><th>Contact</th></tr>${erows}</table>
 <p>Other months: add &amp;m=YYYY-MM to the address.</p></body></html>`;
 }
 
@@ -123,7 +155,7 @@ async function chat({ mode = "any", loc = "", history = [] }) {
     .filter((m) => m && (m.role === "user" || m.role === "assistant"))
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 3000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") throw new Error("Nothing to answer");
-  const sp = await sponsorFor(mode);
+  const sp = await sponsorFor(mode, loc);
   const system = `You are SolveFirst, a practical problem solver for ${who[mode]}. Location: ${String(loc).slice(0, 80) || "unknown"}.
 You are continuing a conversation about the user's problem. Brainstorm with them until it is solved: answer their follow-up directly, adapt the plan to new details, offer cheaper or faster options, and ask one short question if a key detail is missing.
 ${sp.text}For medical, legal or financial questions give practical general guidance and say when to see a professional; if anyone is in danger, tell them to call 000 (in Australia) or their local emergency number first. Reply in the same language as the user. Plain text, short paragraphs or a few lines starting with "- ". Under 180 words. Be specific to their location. Never invent news or facts.`;
@@ -141,7 +173,7 @@ async function solve({ mode = "any", q = "", loc = "" }) {
     headlines = await news(q, loc).catch(() => []);
     extra = `\nToday's headlines (use only these as facts about current events):\n${headlines.map((h, i) => `${i + 1}. ${h.title} (${h.date})`).join("\n") || "none found"}`;
   }
-  const sp = await sponsorFor(mode);
+  const sp = await sponsorFor(mode, loc);
   const prompt = `You are SolveFirst, a practical problem solver for ${who[mode]}. Location: ${loc || "unknown"}.
 Problem or topic: """${q}"""${extra}
 ${sp.text}For medical, legal or financial questions give practical general guidance and say when to see a doctor, lawyer or adviser; if anyone is in danger, tell them to call 000 (in Australia) or their local emergency number first. Reply in the same language as the problem. Give real, specific, doable advice for that location: name real platforms, programs and typical local prices. No fluff. Never invent news.
@@ -179,6 +211,25 @@ http.createServer(async (req, res) => {
       const { ev, names } = JSON.parse(body || "{}");
       if (Array.isArray(names)) for (const n of names.slice(0, 20)) await bump(n, ev);
       return send(res, 200, { ok: true });
+    }
+    if (req.method === "POST" && (req.url === "/api/lead" || req.url === "/api/enquiry")) {
+      if (!allowed(ip)) return send(res, 429, { error: "Too many requests. Try again in an hour." });
+      let body = ""; for await (const c of req) { body += c; if (body.length > 6000) break; }
+      const d = JSON.parse(body || "{}");
+      if (d.website) return send(res, 200, { ok: true }); // spam trap
+      if (req.url === "/api/lead") {
+        const list = await listings();
+        const b = list.find((x) => x.n === d.biz && (x.f || x.pro));
+        if (!b || !clean(d.name, 80) || !clean(d.contact, 120)) return send(res, 400, { error: "Please add your name and a phone or email." });
+        await pushItem(`leads:${month()}`, { biz: b.n, name: clean(d.name, 80), contact: clean(d.contact, 120), loc: clean(d.loc, 80), msg: clean(d.msg, 600) });
+        await bump(b.n, "lead");
+        return send(res, 200, { ok: true });
+      }
+      if (!clean(d.name, 80) || !clean(d.contact, 120)) return send(res, 400, { error: "Please add your business name and a phone or email." });
+      const plan = ["Basic", "Featured", "Pro"].includes(d.plan) ? d.plan : "Featured";
+      await pushItem(`enq:${month()}`, { name: clean(d.name, 80), cat: clean(d.cat, 40), plan, area: clean(d.area, 120), contact: clean(d.contact, 120) });
+      const pay = plan === "Pro" ? PAY_PRO : plan === "Featured" ? PAY_FEATURED : "";
+      return send(res, 200, { ok: true, pay: /^https:\/\//.test(pay) ? pay : "" });
     }
     if (req.url.startsWith("/report")) {
       const u = new URL(req.url, "http://x");

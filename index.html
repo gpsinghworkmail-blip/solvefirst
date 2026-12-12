@@ -130,7 +130,15 @@ a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 .visit{margin-top:auto;padding-top:6px;font-weight:600;color:var(--mag)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
 .acts a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;font-weight:600;text-decoration:none}
-.acts .call{background:var(--mag);color:#fff}.acts .web{border:1.5px solid var(--mag);color:var(--mag)}
+.acts .call{background:var(--mag);color:#fff}
+.acts button.quote{min-height:40px;padding:0 14px;border-radius:8px;font-weight:600;background:var(--ink);color:var(--land)}
+.here{align-self:flex-start;font-size:12px;font-weight:700;color:#0b6b3a;background:#d7f5e3;border-radius:20px;padding:2px 10px}
+.qf{display:grid;gap:8px;margin-top:10px}
+.qf input,.qf textarea{border:1.5px solid var(--line);border-radius:8px;padding:10px;background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.qf textarea{min-height:80px}
+.qf small{opacity:.7}
+.hp{position:absolute;left:-9999px}
+.share{margin-top:12px;background:transparent;border:1.5px solid var(--line);color:var(--ink)}.acts .web{border:1.5px solid var(--mag);color:var(--mag)}
 .pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .pb{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--sea);font-size:12px}
 .pb i{width:8px;height:8px;border-radius:50%;background:var(--line)}
@@ -171,7 +179,10 @@ a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 <form class="listform" id="lf">
 <input id="bn" placeholder="Business name" required aria-label="Business name">
 <select id="bc" aria-label="Category"><option value="home">Home & trade</option><option value="biz">Business services</option><option value="job">Jobs & careers</option><option value="food">Food & restaurant</option><option value="beauty">Beauty & barbers</option><option value="travel">Travel & stays</option></select>
+<select id="bplan" aria-label="Plan"><option>Featured</option><option>Pro</option><option>Basic</option></select>
+<input id="barea" placeholder="Suburbs you serve, e.g. Liverpool, Parramatta" aria-label="Suburbs you serve">
 <input id="bp" placeholder="Phone or email" required aria-label="Phone or email">
+<input class="hp" id="bweb" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button>Request a spot</button>
 </form>
 <p id="lmsg" aria-live="polite"></p>
@@ -198,6 +209,16 @@ const examples={
  beauty:["Wedding hair and makeup on a budget","Good fade haircut near Liverpool","Skin care routine for dry skin"]
 };
 let biz=[];
+const WIDE=['australia','online','anywhere','everywhere','australia wide'];
+function serves(b,loc){const a=(b.areas||[]).map(x=>String(x).toLowerCase().trim()).filter(Boolean);if(!a.length||a.some(x=>WIDE.includes(x)))return true;const l=String(loc||'').toLowerCase();if(!l)return false;return a.some(x=>l.includes(x)||(x==='sydney'&&/\bnsw\b|new south wales/.test(l)));}
+function score(b){return (b._h?8:0)+(b.pro?4:0)+(b.f?2:0);}
+document.addEventListener('click',e=>{const q=e.target.closest('button.quote');if(!q)return;const box=q.closest('.biz').querySelector('.qbox');
+ if(box.innerHTML){box.innerHTML='';return;}
+ box.innerHTML=`<form class="qf"><input name="name" placeholder="Your name" required autocomplete="name"><input name="contact" placeholder="Phone or email" required autocomplete="tel"><textarea name="msg" placeholder="What do you need done?"></textarea><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><small>Your details go to this business and SolveFirst so they can contact you.</small><button class="go">Send quote request</button><p class="qm" aria-live="polite"></p></form>`;
+ const f=box.querySelector('form');f.msg.value=$('#q').value||'';f.name.focus();
+ f.addEventListener('submit',async ev=>{ev.preventDefault();const m=f.querySelector('.qm');const btn=f.querySelector('button');btn.disabled=true;
+  try{const r=await fetch('/api/lead',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({biz:q.dataset.q,name:f.name.value,contact:f.contact.value,msg:f.msg.value,loc:$('#loc').value,website:f.website.value})});const v=await r.json();if(!r.ok)throw new Error(v.error||'Error');
+   f.innerHTML='<p><b>Sent.</b> '+esc(q.dataset.q)+' will be in touch soon.</p>';}catch(err){m.textContent=err.message||'Could not send. Try again.';btn.disabled=false;}});});
 let seen=new Set();
 function track(ev,names){names=names.filter(n=>ev!=='view'||!seen.has(mode+n));if(ev==='view')names.forEach(n=>seen.add(mode+n));if(!names.length)return;
  try{const body=JSON.stringify({ev,names});if(navigator.sendBeacon)navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'}));else fetch('/api/track',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true});}catch(e){}}
@@ -205,17 +226,17 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-ev]');if(a
 fetch("/api/listings").then(r=>r.json()).then(l=>{biz=l;renderBiz();}).catch(()=>{});
 const tiers=[
  {t:"Basic",p:"$0",u:"",l:["Listed in your category","Shown after featured spots"]},
- {t:"Featured",p:"$25",u:"/week",l:["Top of your category","Shown beside matching AI plans","Click-to-call and website link"],h:1},
- {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Named by the AI in answers when it fits","Monthly leads report","$49 setup"]}
+ {t:"Featured",p:"$25",u:"/week",l:["Top of your category in the suburbs you serve","Call, Website and Get a quote buttons","Shown beside matching AI plans"],h:1},
+ {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Recommended by the AI to people in your area","Monthly leads report","$49 setup"]}
 ];
 
 function renderBiz(){
- const list=biz.filter(b=>mode==='news'||mode==='any'||b.c===mode).sort((a,b)=>b.f-a.f);
+ const L=$('#loc').value;const list=biz.filter(b=>mode==='news'||mode==='any'||b.c===mode).map(b=>({...b,_h:serves(b,L)})).sort((a,b)=>score(b)-score(a));
  $('#biz').innerHTML=list.concat([{n:'Your business here',d:'Get shown first when locals ask about this. From $25 a week.',a:'',f:0,ad:1}]).map(b=>{
   if(b.ad)return `<a class="biz" href="#list"><span class="tag">Open spot</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><span class="visit">Request a spot</span></a>`;
   const host=b.u?b.u.replace(/^https:\/\//,'').replace(/\/$/,''):'';
   const pv=b.u?`<div class="pv" aria-hidden="true"><div class="pb"><i></i><i></i><i></i><span>${esc(host)}</span></div><div class="ps" style="background:${b.col};color:${b.dk?'#2a1a1d':'#fff'}"><b style="color:${b.acc}">${esc(b.n)}</b><em>${esc(b.tl||'')}</em><u style="background:${b.acc}"></u></div></div>`:'';
-  const inner=`${pv}<span class="tag">${b.pro?'Pro':b.f?'Featured':'Listed'}</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div><div class="acts">${b.p?`<a class="call" data-ev="call" data-n="${esc(b.n)}" href="tel:${esc(String(b.p).replace(/[^+\d]/g,''))}">Call ${esc(b.p)}</a>`:''}${b.u?`<a class="web" data-ev="web" data-n="${esc(b.n)}" href="${esc(b.u)}" target="_blank" rel="noopener">Visit ${esc(host)} &rarr;</a>`:''}</div>`;
+  const inner=`${pv}<span class="tag">${b.pro?'Pro':b.f?'Featured':'Listed'}</span>${b._h&&b.areas&&b.areas.length&&L?'<span class="here">Serves your area</span>':''}<h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div><div class="acts">${b.p?`<a class="call" data-ev="call" data-n="${esc(b.n)}" href="tel:${esc(String(b.p).replace(/[^+\d]/g,''))}">Call ${esc(b.p)}</a>`:''}${b.u?`<a class="web" data-ev="web" data-n="${esc(b.n)}" href="${esc(b.u)}" target="_blank" rel="noopener">Visit ${esc(host)} &rarr;</a>`:''}${b.f||b.pro?`<button type="button" class="quote" data-q="${esc(b.n)}">Get a quote</button>`:''}</div><div class="qbox"></div>`;
   return `<div class="biz ${b.f||b.pro?'f':''}">${inner}</div>`;
  }).join('');
  track('view',list.map(b=>b.n));
@@ -255,7 +276,7 @@ $('#go').addEventListener('click',async()=>{
   const v=await r.json();
   if(!r.ok)throw new Error(v.error||'Error');
   const news=(v.headlines||[]).filter(h=>/^https:\/\//.test(h.link)).map(h=>`<li><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></li>`).join('');
-  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}<p class="hint">Not quite right? Reply below to keep working on it.</p><div class="thread" id="thread"></div><form class="reply" id="rf"><input id="rq" placeholder="e.g. I don't have a car, what else can I do?" aria-label="Your reply" autocomplete="off"><button>Send</button></form>`;
+  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}<p class="hint">Not quite right? Reply below to keep working on it.</p><div class="thread" id="thread"></div><form class="reply" id="rf"><input id="rq" placeholder="e.g. I don't have a car, what else can I do?" aria-label="Your reply" autocomplete="off"><button>Send</button></form><button type="button" class="share" id="share">Share this plan</button>`;
   hist=[{role:'user',content:q},{role:'assistant',content:planText(v)}];
   renderBiz();
  }catch(e){
@@ -263,10 +284,15 @@ $('#go').addEventListener('click',async()=>{
   $('#out').innerHTML=`<p class="err">${esc(e.message||'Could not get an answer. Try again.')}</p>`;
  }
 });
-$('#lf').addEventListener('submit',e=>{e.preventDefault();
- $('#lmsg').textContent=`Thanks, ${$('#bn').value}. Request noted. Send your details to info@stillformprojects.com.au to lock in your spot.`;
- e.target.reset();
-});
+document.addEventListener('click',async e=>{if(e.target.id!=='share')return;
+ const u=location.origin+'/?q='+encodeURIComponent($('#q').value)+'&m='+mode+'&l='+encodeURIComponent($('#loc').value);
+ try{if(navigator.share){await navigator.share({title:'SolveFirst',text:'Here is a plan for this:',url:u});return;}await navigator.clipboard.writeText(u);e.target.textContent='Link copied';}catch(err){e.target.textContent=u;}});
+$('#lf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=$('#lmsg'),btn=f.querySelector('button');btn.disabled=true;
+ try{const r=await fetch('/api/enquiry',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:$('#bn').value,cat:$('#bc').value,plan:$('#bplan').value,area:$('#barea').value,contact:$('#bp').value,website:$('#bweb').value})});const v=await r.json();if(!r.ok)throw new Error(v.error||'Error');
+  m.innerHTML='Thanks, '+esc($('#bn').value)+'. We will call you within 1 business day to set up your listing.'+(v.pay?' <a href="'+esc(v.pay)+'" target="_blank" rel="noopener" style="color:inherit">Or pay now to start today &rarr;</a>':'');f.reset();}
+ catch(err){m.textContent=err.message||'Could not send. Try again.';}btn.disabled=false;});
+{const P=new URLSearchParams(location.search);if(P.get('q')){const mm=P.get('m');const btn=document.querySelector('[data-m="'+mm+'"]');if(btn)btn.click();$('#q').value=P.get('q').slice(0,1500);if(P.get('l'))$('#loc').value=P.get('l').slice(0,80);setTimeout(()=>$('#go').click(),50);}}
+$('#loc').addEventListener('change',()=>renderBiz());
 const ads=[
  {h:"StillForm Projects",p:"Driveways, retaining walls, fencing, turf, civil paving, landscaping and epoxy floors. Licensed, Sydney wide. Free quotes: info@stillformprojects.com.au",u:"https://stillformprojects.com.au",b:"Get a free quote"},
  {h:"Stayroo",p:"Holiday and short stays across Australia. Book direct with hosts and pay lower fees.",u:"https://stayroo.com.au",b:"Find a stay"},

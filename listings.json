@@ -10,7 +10,10 @@
   "acc": "#c9a227",
   "tl": "Built to last. Driveways, walls and landscapes.",
   "pro": 1,
-  "m": "licensed Sydney contractor for driveways, retaining walls, fencing, turf, paving, landscaping and epoxy floors, free quotes"
+  "m": "licensed Sydney contractor for driveways, retaining walls, fencing, turf, paving, landscaping and epoxy floors, free quotes",
+  "areas": [
+   "Sydney"
+  ]
  },
  {
   "n": "My Site in 48",
@@ -23,7 +26,10 @@
   "acc": "#ff7a1a",
   "tl": "Your website, live in 48 hours.",
   "pro": 1,
-  "m": "professional business website built in 48 hours from $299, hosting included 12 months"
+  "m": "professional business website built in 48 hours from $299, hosting included 12 months",
+  "areas": [
+   "Australia"
+  ]
  },
  {
   "n": "Stayroo",
@@ -36,7 +42,10 @@
   "acc": "#ffb000",
   "tl": "Find a stay. Book direct with hosts.",
   "pro": 1,
-  "m": "Australian holiday and short-stay rentals, book direct with hosts, low fees"
+  "m": "Australian holiday and short-stay rentals, book direct with hosts, low fees",
+  "areas": [
+   "Australia"
+  ]
  },
  {
   "n": "NeuSila Cosmetics",
@@ -48,6 +57,9 @@
   "col": "#f6e9ea",
   "acc": "#b0476a",
   "tl": "Glow, naturally.",
-  "dk": 1
+  "dk": 1,
+  "areas": [
+   "Online"
+  ]
  }
 ]
