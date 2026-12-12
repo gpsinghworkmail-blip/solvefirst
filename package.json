@@ -1,0 +1,10 @@
+{
+  "name": "solvefirst",
+  "version": "1.0.0",
+  "description": "Open-source AI problem solver for jobs, business, home jobs and news, with featured local listings",
+  "type": "module",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

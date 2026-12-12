@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SolveFirst</title>
+<meta name="claude:search" content="SolveFirst is an AI problem solver for job hunting, small business problems and home or trade jobs. A person types their problem, gets a step-by-step action plan with costs and pitfalls, and sees featured local businesses ranked first. Map-style layout with sea blue, off-white land and magenta route accents. Similar to a local directory crossed with an AI advisor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123341);--land:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f1f2);--brown:light-dark(#a8551b,#e0965c);--mag:#d6127e;--line:light-dark(#d8d6c4,#24414f);--card:light-dark(#fff,#13283324)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+button,input,textarea,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:8px;border:0;padding:0 18px;font-weight:600}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sea);padding:28px 0 36px;position:relative;overflow:hidden}
+.top svg.contour{position:absolute;inset:0;width:100%;height:100%;opacity:.35;pointer-events:none}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;position:relative}
+.logo{font-weight:800;font-size:22px}.logo b{color:var(--mag)}
+.brand a{color:var(--ink);font-weight:600}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:28px;margin-top:22px;position:relative;align-items:start}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero h1{font-size:clamp(32px,5vw,50px)}
+.hero p{max-width:34em}
+.legend{border-left:3px solid var(--brown);padding-left:14px;margin-top:18px;font-size:15px}
+.legend div{margin:4px 0}
+.panel{background:var(--land);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 10px 30px #13242e22}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.modes button{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.modes button[aria-pressed=true]{background:var(--ink);color:var(--land);border-color:var(--ink)}
+textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--card);color:var(--ink);resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.row input{flex:1 1 180px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink)}
+.go{background:var(--mag);color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{min-height:36px;font-size:14px;background:var(--sea);color:var(--ink);font-weight:400;padding:0 12px}
+.out{margin-top:16px}
+.out .sum{font-weight:600;font-size:18px;margin-bottom:10px}
+.steps{list-style:none;padding:0;margin:0;position:relative}
+.steps li{position:relative;padding:0 0 14px 34px}
+.steps li::before{content:"";position:absolute;left:9px;top:22px;bottom:0;border-left:2px dashed var(--mag)}
+.steps li:last-child::before{display:none}
+.steps .dot{position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;background:var(--mag);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px}
+.meta div{background:var(--sea);border-radius:10px;padding:10px 12px;font-size:15px}
+.meta b{display:block;font-size:13px;color:var(--brown)}
+.note{font-size:13px;opacity:.75}
+.err{color:var(--mag);font-weight:600}
+</style>
+<header class="top">
+<svg class="contour" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#a8551b" stroke-width="1.2"><path d="M-20 420 C200 360 330 470 560 400 S920 300 1220 380"/><path d="M-20 380 C220 320 340 420 570 355 S930 250 1220 330"/><path d="M-20 340 C240 280 360 380 590 310 S940 200 1220 280"/><path d="M-20 120 C180 60 420 160 640 90 S1000 20 1220 70"/><path d="M-20 80 C200 20 430 120 650 50 S1010 -10 1220 30"/></g><path d="M80 450 C300 300 500 340 700 220 S1000 120 1150 60" fill="none" stroke="#d6127e" stroke-width="3" stroke-dasharray="10 8"/></svg>
+<div class="wrap">
+<div class="brand"><div class="logo">Solve<b>First</b></div><a href="#list">List your business</a></div>
+<div class="hero">
+<div>
+<h1>Type the problem. Get the route to fix it.</h1>
+<p>An AI advisor for job hunting, small-business headaches and home or trade jobs. It gives a step-by-step plan with costs and traps to avoid, then shows trusted local businesses who can do the work, with featured ones first.</p>
+<div class="legend">
+<div><b style="color:var(--mag)">- - -</b> Your action plan, step by step</div>
+<div><b style="color:var(--brown)">Featured</b> Paid local listings, shown first</div>
+<div><b>Free</b> for anyone, anywhere, in any language</div>
+</div>
+</div>
+<div class="panel" id="solver">
+<div class="modes" role="group" aria-label="Problem type">
+<button data-m="job" aria-pressed="true">Job search</button>
+<button data-m="biz" aria-pressed="false">Business problem</button>
+<button data-m="home" aria-pressed="false">Home & trade job</button>
+<button data-m="food" aria-pressed="false">Food & restaurants</button>
+<button data-m="beauty" aria-pressed="false">Beauty & barbers</button>
+<button data-m="travel" aria-pressed="false">Travel & stays</button>
+<button data-m="news" aria-pressed="false">News for me</button>
+</div>
+<label for="q" class="note">Describe your situation in your own words, in any language</label>
+<textarea id="q">I have a civil engineering degree but only warehouse experience in Sydney. How do I land a site engineer or estimator job in the next month?</textarea>
+<div class="row"><input id="loc" value="Liverpool, NSW" aria-label="Your city or suburb"><button class="go" id="go">Solve it</button></div>
+<div class="chips" id="chips"></div>
+<div class="out" id="out"><p class="note" id="status">Press Solve it for a full plan.</p></div>
+</div>
+</div>
+</div>
+</header>
+
+<style>
+.spon{background:var(--ink);color:var(--land);padding:18px 0}
+.spon .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.spon .k{font-size:13px;font-weight:600;color:var(--mag);display:block}
+.spon h2{font-size:clamp(22px,3vw,30px)}
+.spon p{margin:4px 0 0;opacity:.85}
+.spon a{background:var(--mag);color:#fff;text-decoration:none;font-weight:600;border-radius:8px;padding:12px 18px;display:inline-block}
+</style>
+<aside class="spon" aria-label="Sponsored">
+<div class="wrap">
+<div><span class="k">Sponsored</span><h2 id="sh">StillForm Projects</h2><p id="sp">Driveways, retaining walls, fencing, turf, civil paving, landscaping and epoxy floors. Licensed, Sydney wide. Free quotes: info@stillformprojects.com.au</p></div>
+<a id="sa" href="https://stillformprojects.com.au" target="_blank" rel="noopener">Get a free quote</a>
+</div>
+</aside>
+
+<style>
+.feat{padding:40px 0;border-bottom:1px solid var(--line)}
+.feat h2{font-size:clamp(26px,3.5vw,38px)}
+.feat .sub{margin:6px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.biz{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.biz.f{border-color:var(--mag)}
+.tag{align-self:flex-start;font-size:13px;font-weight:600;padding:2px 10px;border-radius:20px;background:var(--sea)}
+.biz.f .tag{background:var(--mag);color:#fff}
+.biz h3{font-size:19px}
+a.biz{color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
+.visit{margin-top:auto;padding-top:6px;font-weight:600;color:var(--mag)}
+.pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
+.pb{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--sea);font-size:12px}
+.pb i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.pb span{margin-left:6px;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps{height:110px;padding:14px;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.ps b{font-size:18px;font-weight:800}
+.ps em{font-style:normal;font-size:13px;opacity:.9}
+.ps u{display:block;width:80px;height:22px;border-radius:5px;text-decoration:none}
+.biz .c{font-size:15px;opacity:.8}
+</style>
+<section class="feat" aria-labelledby="fh">
+<div class="wrap">
+<h2 id="fh">Who can help near you</h2>
+<p class="sub" id="fsub">Matched to your problem type. Featured listings show first.</p>
+<div class="grid" id="biz"></div>
+</div>
+</section>
+
+<style>
+.price{padding:44px 0;background:var(--ink);color:var(--land)}
+.price h2{font-size:clamp(26px,3.5vw,40px)}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:20px}
+.tier{border:1.5px solid #ffffff33;border-radius:12px;padding:18px}
+.tier.hot{border-color:var(--mag);background:#d6127e1f}
+.tier .p{font-size:40px;font-weight:800;line-height:1}
+.tier .p small{font-size:16px;font-weight:400}
+.tier ul{padding-left:18px;margin:10px 0 0}
+.listform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:22px}
+.listform input,.listform select{min-height:44px;border-radius:10px;border:0;padding:0 12px}
+.listform button{background:var(--mag);color:#fff}
+#lmsg{margin-top:10px;font-weight:600}
+</style>
+<section class="price" id="list" aria-labelledby="ph">
+<div class="wrap">
+<h2 id="ph">Get found first. Pay weekly, stop anytime.</h2>
+<p>Restaurants, tradies, salons, shops and recruiters: put your business at the top when locals ask for help.</p>
+<div class="tiers" id="tiers"></div>
+<form class="listform" id="lf">
+<input id="bn" placeholder="Business name" required aria-label="Business name">
+<select id="bc" aria-label="Category"><option value="home">Home & trade</option><option value="biz">Business services</option><option value="job">Jobs & careers</option><option value="food">Food & restaurant</option><option value="beauty">Beauty & barbers</option><option value="travel">Travel & stays</option></select>
+<input id="bp" placeholder="Phone or email" required aria-label="Phone or email">
+<button>Request a spot</button>
+</form>
+<p id="lmsg" aria-live="polite"></p>
+</div>
+</section>
+
+<style>
+.plan{padding:44px 0}
+.plan h2{font-size:clamp(26px,3.5vw,38px);margin-bottom:6px}
+.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
+.day{border-top:4px solid var(--brown);background:var(--sea);border-radius:0 0 10px 10px;padding:14px}
+.day b{color:var(--mag)}
+.goal{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.bar{flex:1 1 260px;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mag)}
+footer{padding:24px 0;font-size:14px;border-top:1px solid var(--line)}
+</style>
+<section class="plan" aria-labelledby="dh">
+<div class="wrap">
+<h2 id="dh">7-day launch plan: first paying listings</h2>
+<p>Target: 10 businesses × $25 a week = <b>$250 a week</b> recurring, plus $49 setup on Pro. That's realistic from walking in and messaging. Ads won't get you there in 7 days.</p>
+<div class="goal"><span>Week-1 target</span><div class="bar"><i style="width:0%" id="gb"></i></div><button type="button" id="gt" style="background:var(--ink);color:var(--land)" title="Tap to add a signed business">0 / 10 signed</button></div>
+<div class="days" id="days"></div>
+</div>
+</section>
+<footer><div class="wrap">SolveFirst is a StillForm Projects venture, Liverpool NSW. AI answers are guidance, not professional legal or financial advice.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode='job';
+const examples={
+ job:["Civil engineer, only warehouse work so far","Need a job in 2 weeks, no car","Resume gets no replies on SEEK"],
+ biz:["Restaurant quiet on weeknights","Customers ask for quotes then ghost me","How do I price landscaping jobs?"],
+ home:["Retaining wall leaning after rain","Turf dying in patches","Want a cheap driveway upgrade"],
+ food:["Catering for 50 people under $1,000","Best Punjabi food near Harris Park","Where to take family for a birthday dinner"],
+ news:["Interest rates","Sydney rent prices","Construction jobs NSW"],
+ travel:["Cheap weekend stay near the Blue Mountains","Family holiday on the NSW south coast","Where to stay for a week in Melbourne"],
+ beauty:["Wedding hair and makeup on a budget","Good fade haircut near Liverpool","Skin care routine for dry skin"]
+};
+let biz=[];
+fetch("/api/listings").then(r=>r.json()).then(l=>{biz=l;renderBiz();}).catch(()=>{});
+const tiers=[
+ {t:"Basic",p:"$0",u:"",l:["Listed in your category","Shown after featured spots"]},
+ {t:"Featured",p:"$25",u:"/week",l:["Top of your category","Shown beside matching AI plans","Click-to-call and website link"],h:1},
+ {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Named in AI answers for your suburb","Monthly leads report","$49 setup"]}
+];
+const days=[
+ ["Day 1","Publish this page, share the link. List 40 local businesses: restaurants, tradies, salons, bookkeepers."],
+ ["Day 2","Make 3 sample plans with the tool, one per category. Screenshot them for your pitch."],
+ ["Day 3","Walk in to 15 shops in Liverpool and Harris Park. Offer week one free, then $25."],
+ ["Day 4","Message 30 tradies and recruiters on Facebook groups and Instagram with a screenshot."],
+ ["Day 5","Post in local community groups: free AI help for job seekers and small businesses."],
+ ["Day 6","Follow up everyone from days 3–4. Ask for a yes or no. Collect payment by bank transfer."],
+ ["Day 7","Count signed businesses, show their names on the page, ask each for one referral."]
+];
+function renderBiz(){
+ const list=biz.filter(b=>mode==='news'||b.c===mode).sort((a,b)=>b.f-a.f);
+ $('#biz').innerHTML=list.concat([{n:'Your business here',d:'Get shown first when locals ask about this. From $25 a week.',a:'',f:0,ad:1}]).map(b=>{
+  if(b.ad)return `<a class="biz" href="#list"><span class="tag">Open spot</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><span class="visit">Request a spot</span></a>`;
+  const host=b.u?b.u.replace(/^https:\/\//,'').replace(/\/$/,''):'';
+  const pv=b.u?`<div class="pv" aria-hidden="true"><div class="pb"><i></i><i></i><i></i><span>${esc(host)}</span></div><div class="ps" style="background:${b.col};color:${b.dk?'#2a1a1d':'#fff'}"><b style="color:${b.acc}">${esc(b.n)}</b><em>${esc(b.tl||'')}</em><u style="background:${b.acc}"></u></div></div>`:'';
+  const inner=`${pv}<span class="tag">${b.f?'Featured':'Listed'}</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div>${b.u?`<span class="visit">Visit ${esc(host)} &rarr;</span>`:''}`;
+  return b.u?`<a class="biz ${b.f?'f':''}" href="${esc(b.u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="biz ${b.f?'f':''}">${inner}</div>`;
+ }).join('');
+ $('#fsub').textContent={job:'Careers help and recruiters',biz:'Business services',home:'Trades and home services',food:'Restaurants and caterers',beauty:'Salons, barbers and beauty',travel:'Places to stay',news:'Local businesses'}[mode]+'. Featured listings show first.';
+}
+function renderChips(){
+ $('#chips').innerHTML=examples[mode].map(e=>`<button type="button">${esc(e)}</button>`).join('');
+}
+$('#tiers').innerHTML=tiers.map(t=>`<div class="tier ${t.h?'hot':''}"><h3>${t.t}</h3><div class="p">${t.p}<small>${t.u}</small></div><ul>${t.l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+$('#days').innerHTML=days.map(d=>`<div class="day"><b>${d[0]}</b><div>${d[1]}</div></div>`).join('');
+document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{
+ mode=b.dataset.m;document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ renderChips();renderBiz();
+}));
+$('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('#q').value=e.target.textContent;$('#go').click();}});
+let ctl=null;
+$('#go').addEventListener('click',async()=>{
+ const q=$('#q').value.trim();if(!q)return;
+ if(ctl)ctl.abort();ctl=new AbortController();
+ $('#out').innerHTML='<p class="note">Working out your route…</p>';
+ try{
+  const r=await fetch('/api/solve',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,q,loc:$('#loc').value}),signal:ctl.signal});
+  const v=await r.json();
+  if(!r.ok)throw new Error(v.error||'Error');
+  const news=(v.headlines||[]).filter(h=>/^https:\/\//.test(h.link)).map(h=>`<li><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></li>`).join('');
+  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}`;
+  renderBiz();
+ }catch(e){
+  if(e&&e.name==='AbortError')return;
+  $('#out').innerHTML=`<p class="err">${esc(e.message||'Could not get an answer. Try again.')}</p>`;
+ }
+});
+$('#lf').addEventListener('submit',e=>{e.preventDefault();
+ $('#lmsg').textContent=`Thanks, ${$('#bn').value}. Request noted. Send your details to info@stillformprojects.com.au to lock in your spot.`;
+ e.target.reset();
+});
+let signed=0;try{signed=+localStorage.getItem('sf_signed')||0}catch(e){}
+function goal(){$('#gb').style.width=Math.min(100,signed*10)+'%';$('#gt').textContent=signed+' / 10 signed';}
+$('#gt').addEventListener('click',()=>{signed=(signed+1)%11;try{localStorage.setItem('sf_signed',signed)}catch(e){}goal();});
+const ads=[
+ {h:"StillForm Projects",p:"Driveways, retaining walls, fencing, turf, civil paving, landscaping and epoxy floors. Licensed, Sydney wide. Free quotes: info@stillformprojects.com.au",u:"https://stillformprojects.com.au",b:"Get a free quote"},
+ {h:"Stayroo",p:"Holiday and short stays across Australia. Book direct with hosts and pay lower fees.",u:"https://stayroo.com.au",b:"Find a stay"},
+ {h:"My Site in 48",p:"A professional website for your business, live in 48 hours. From $299, with 12 months hosting included.",u:"https://mysitein48.netlify.app/",b:"See packages"}
+];
+let ai=0;
+function showAd(){const a=ads[ai];$('#sh').textContent=a.h;$('#sp').textContent=a.p;const l=$('#sa');l.textContent=a.b;if(a.u){l.href=a.u;l.style.pointerEvents='';l.style.opacity='';}else{l.removeAttribute('href');l.style.pointerEvents='none';l.style.opacity='.6';}}
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{ai=(ai+1)%ads.length;showAd();},7000);
+goal();renderChips();renderBiz();
+}
+</script>
+</body>
+</html>
