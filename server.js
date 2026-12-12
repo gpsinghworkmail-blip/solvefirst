@@ -15,6 +15,7 @@ const MODEL = process.env.LLM_MODEL || "openai/gpt-oss-120b";
 const LIMIT = +(process.env.RATE_LIMIT_PER_HOUR || 20);
 
 const who = {
+  any: "anyone with any kind of problem (money, work, study, home, family, tech, travel, paperwork, health questions, legal questions, business)",
   job: "a job seeker",
   biz: "a small business owner",
   home: "a home owner who needs a trade or home job done",
@@ -68,22 +69,22 @@ async function llm(prompt) {
 }
 
 // Follow-up brainstorming: keeps the whole conversation
-async function chat({ mode = "job", loc = "", history = [] }) {
-  if (!who[mode]) mode = "job";
+async function chat({ mode = "any", loc = "", history = [] }) {
+  if (!who[mode]) mode = "any";
   const msgs = (Array.isArray(history) ? history : []).slice(-12)
     .filter((m) => m && (m.role === "user" || m.role === "assistant"))
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 3000) }));
   if (!msgs.length || msgs[msgs.length - 1].role !== "user") throw new Error("Nothing to answer");
   const system = `You are SolveFirst, a practical problem solver for ${who[mode]}. Location: ${String(loc).slice(0, 80) || "unknown"}.
 You are continuing a conversation about the user's problem. Brainstorm with them until it is solved: answer their follow-up directly, adapt the plan to new details, offer cheaper or faster options, and ask one short question if a key detail is missing.
-${sponsor[mode] || ""}Reply in the same language as the user. Plain text, short paragraphs or a few lines starting with "- ". Under 180 words. Be specific to their location. Never invent news or facts.`;
+${sponsor[mode] || ""}For medical, legal or financial questions give practical general guidance and say when to see a professional; if anyone is in danger, tell them to call 000 (in Australia) or their local emergency number first. Reply in the same language as the user. Plain text, short paragraphs or a few lines starting with "- ". Under 180 words. Be specific to their location. Never invent news or facts.`;
   const reply = await complete([{ role: "system", content: system }, ...msgs]);
   return { reply: reply.trim() };
 }
 
-async function solve({ mode = "job", q = "", loc = "" }) {
+async function solve({ mode = "any", q = "", loc = "" }) {
   q = String(q).slice(0, 1500); loc = String(loc).slice(0, 80);
-  if (!who[mode]) mode = "job";
+  if (!who[mode]) mode = "any";
   let headlines = [];
   let extra = "";
   if (mode === "news") {
@@ -92,7 +93,7 @@ async function solve({ mode = "job", q = "", loc = "" }) {
   }
   const prompt = `You are SolveFirst, a practical problem solver for ${who[mode]}. Location: ${loc || "unknown"}.
 Problem or topic: """${q}"""${extra}
-${sponsor[mode] || ""}Reply in the same language as the problem. Give real, specific, doable advice for that location: name real platforms, programs and typical local prices. No fluff. Never invent news.
+${sponsor[mode] || ""}For medical, legal or financial questions give practical general guidance and say when to see a doctor, lawyer or adviser; if anyone is in danger, tell them to call 000 (in Australia) or their local emergency number first. Reply in the same language as the problem. Give real, specific, doable advice for that location: name real platforms, programs and typical local prices. No fluff. Never invent news.
 Return ONLY JSON: {"summary":"one sentence diagnosis","steps":["5 to 7 concrete steps, one sentence each"],"cost":"realistic cost or time","avoid":"biggest mistake to avoid","today":"one thing to do in the next hour"}`;
   const plan = await llm(prompt);
   return { ...plan, headlines };

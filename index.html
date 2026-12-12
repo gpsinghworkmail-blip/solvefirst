@@ -71,17 +71,18 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 <div class="brand"><div class="logo">Solve<b>First</b></div><a href="#list">List your business</a></div>
 <div class="hero">
 <div>
-<h1>Type the problem. Get the route to fix it.</h1>
-<p>An AI advisor for job hunting, small-business headaches and home or trade jobs. It gives a step-by-step plan with costs and traps to avoid, then shows trusted local businesses who can do the work, with featured ones first.</p>
+<h1>Any problem. A real way to fix it.</h1>
+<p>Stuck on something? Money, work, study, home, family, tech, travel, paperwork, a business headache. Describe it in your own words and get a step-by-step plan with real costs and traps to avoid, then keep talking it through until it's solved.</p>
 <div class="legend">
-<div><b style="color:var(--mag)">- - -</b> Your action plan, step by step</div>
+<div><b style="color:var(--mag)">- - -</b> A clear plan, then follow-up chat until it's solved</div>
 <div><b style="color:var(--brown)">Featured</b> Paid local listings, shown first</div>
 <div><b>Free</b> for anyone, anywhere, in any language</div>
 </div>
 </div>
 <div class="panel" id="solver">
 <div class="modes" role="group" aria-label="Problem type">
-<button data-m="job" aria-pressed="true">Job search</button>
+<button data-m="any" aria-pressed="true">Any problem</button>
+<button data-m="job" aria-pressed="false">Job search</button>
 <button data-m="biz" aria-pressed="false">Business problem</button>
 <button data-m="home" aria-pressed="false">Home & trade job</button>
 <button data-m="food" aria-pressed="false">Food & restaurants</button>
@@ -90,7 +91,7 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 <button data-m="news" aria-pressed="false">News for me</button>
 </div>
 <label for="q" class="note">Describe your situation in your own words, in any language</label>
-<textarea id="q">I have a civil engineering degree but only warehouse experience in Sydney. How do I land a site engineer or estimator job in the next month?</textarea>
+<textarea id="q" placeholder="e.g. My landlord won't return my bond and I move out Friday. What can I do?"></textarea>
 <div class="row"><input id="loc" value="Liverpool, NSW" aria-label="Your city or suburb"><button class="go" id="go">Solve it</button></div>
 <div class="chips" id="chips"></div>
 <div class="out" id="out"><p class="note" id="status">Press Solve it for a full plan.</p></div>
@@ -182,8 +183,9 @@ a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let mode='job';
+let mode='any';
 const examples={
+ any:["My landlord won't return my bond","How do I stop overspending every month?","My laptop is really slow, what can I do?"],
  job:["Civil engineer, only warehouse work so far","Need a job in 2 weeks, no car","Resume gets no replies on SEEK"],
  biz:["Restaurant quiet on weeknights","Customers ask for quotes then ghost me","How do I price landscaping jobs?"],
  home:["Retaining wall leaning after rain","Turf dying in patches","Want a cheap driveway upgrade"],
@@ -201,7 +203,7 @@ const tiers=[
 ];
 
 function renderBiz(){
- const list=biz.filter(b=>mode==='news'||b.c===mode).sort((a,b)=>b.f-a.f);
+ const list=biz.filter(b=>mode==='news'||mode==='any'||b.c===mode).sort((a,b)=>b.f-a.f);
  $('#biz').innerHTML=list.concat([{n:'Your business here',d:'Get shown first when locals ask about this. From $25 a week.',a:'',f:0,ad:1}]).map(b=>{
   if(b.ad)return `<a class="biz" href="#list"><span class="tag">Open spot</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><span class="visit">Request a spot</span></a>`;
   const host=b.u?b.u.replace(/^https:\/\//,'').replace(/\/$/,''):'';
@@ -209,7 +211,7 @@ function renderBiz(){
   const inner=`${pv}<span class="tag">${b.f?'Featured':'Listed'}</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div>${b.u?`<span class="visit">Visit ${esc(host)} &rarr;</span>`:''}`;
   return b.u?`<a class="biz ${b.f?'f':''}" href="${esc(b.u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="biz ${b.f?'f':''}">${inner}</div>`;
  }).join('');
- $('#fsub').textContent={job:'Careers help and recruiters',biz:'Business services',home:'Trades and home services',food:'Restaurants and caterers',beauty:'Salons, barbers and beauty',travel:'Places to stay',news:'Local businesses'}[mode]+'. Featured listings show first.';
+ $('#fsub').textContent={any:'Local businesses',job:'Careers help and recruiters',biz:'Business services',home:'Trades and home services',food:'Restaurants and caterers',beauty:'Salons, barbers and beauty',travel:'Places to stay',news:'Local businesses'}[mode]+'. Featured listings show first.';
 }
 function renderChips(){
  $('#chips').innerHTML=examples[mode].map(e=>`<button type="button">${esc(e)}</button>`).join('');
