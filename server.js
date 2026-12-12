@@ -82,7 +82,7 @@ Return ONLY JSON: {"summary":"one sentence diagnosis","steps":["5 to 7 concrete 
 
 const send = (res, code, body, type = "application/json") => {
   res.writeHead(code, { "content-type": type });
-  res.end(typeof body === "string" ? body : JSON.stringify(body));
+  res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
 };
 
 http.createServer(async (req, res) => {
