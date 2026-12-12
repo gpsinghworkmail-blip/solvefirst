@@ -128,6 +128,9 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 a.biz{color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
 a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 .visit{margin-top:auto;padding-top:6px;font-weight:600;color:var(--mag)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.acts a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;font-weight:600;text-decoration:none}
+.acts .call{background:var(--mag);color:#fff}.acts .web{border:1.5px solid var(--mag);color:var(--mag)}
 .pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .pb{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--sea);font-size:12px}
 .pb i{width:8px;height:8px;border-radius:50%;background:var(--line)}
@@ -195,11 +198,15 @@ const examples={
  beauty:["Wedding hair and makeup on a budget","Good fade haircut near Liverpool","Skin care routine for dry skin"]
 };
 let biz=[];
+let seen=new Set();
+function track(ev,names){names=names.filter(n=>ev!=='view'||!seen.has(mode+n));if(ev==='view')names.forEach(n=>seen.add(mode+n));if(!names.length)return;
+ try{const body=JSON.stringify({ev,names});if(navigator.sendBeacon)navigator.sendBeacon('/api/track',new Blob([body],{type:'application/json'}));else fetch('/api/track',{method:'POST',headers:{'content-type':'application/json'},body,keepalive:true});}catch(e){}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-ev]');if(a)track(a.dataset.ev,[a.dataset.n]);});
 fetch("/api/listings").then(r=>r.json()).then(l=>{biz=l;renderBiz();}).catch(()=>{});
 const tiers=[
  {t:"Basic",p:"$0",u:"",l:["Listed in your category","Shown after featured spots"]},
  {t:"Featured",p:"$25",u:"/week",l:["Top of your category","Shown beside matching AI plans","Click-to-call and website link"],h:1},
- {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Named in AI answers for your suburb","Monthly leads report","$49 setup"]}
+ {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Named by the AI in answers when it fits","Monthly leads report","$49 setup"]}
 ];
 
 function renderBiz(){
@@ -208,9 +215,10 @@ function renderBiz(){
   if(b.ad)return `<a class="biz" href="#list"><span class="tag">Open spot</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><span class="visit">Request a spot</span></a>`;
   const host=b.u?b.u.replace(/^https:\/\//,'').replace(/\/$/,''):'';
   const pv=b.u?`<div class="pv" aria-hidden="true"><div class="pb"><i></i><i></i><i></i><span>${esc(host)}</span></div><div class="ps" style="background:${b.col};color:${b.dk?'#2a1a1d':'#fff'}"><b style="color:${b.acc}">${esc(b.n)}</b><em>${esc(b.tl||'')}</em><u style="background:${b.acc}"></u></div></div>`:'';
-  const inner=`${pv}<span class="tag">${b.f?'Featured':'Listed'}</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div>${b.u?`<span class="visit">Visit ${esc(host)} &rarr;</span>`:''}`;
-  return b.u?`<a class="biz ${b.f?'f':''}" href="${esc(b.u)}" target="_blank" rel="noopener">${inner}</a>`:`<div class="biz ${b.f?'f':''}">${inner}</div>`;
+  const inner=`${pv}<span class="tag">${b.pro?'Pro':b.f?'Featured':'Listed'}</span><h3>${esc(b.n)}</h3><div>${esc(b.d)}</div><div class="c">${esc(b.a)}</div><div class="acts">${b.p?`<a class="call" data-ev="call" data-n="${esc(b.n)}" href="tel:${esc(String(b.p).replace(/[^+\d]/g,''))}">Call ${esc(b.p)}</a>`:''}${b.u?`<a class="web" data-ev="web" data-n="${esc(b.n)}" href="${esc(b.u)}" target="_blank" rel="noopener">Visit ${esc(host)} &rarr;</a>`:''}</div>`;
+  return `<div class="biz ${b.f||b.pro?'f':''}">${inner}</div>`;
  }).join('');
+ track('view',list.map(b=>b.n));
  $('#fsub').textContent={any:'Local businesses',job:'Careers help and recruiters',biz:'Business services',home:'Trades and home services',food:'Restaurants and caterers',beauty:'Salons, barbers and beauty',travel:'Places to stay',news:'Local businesses'}[mode]+'. Featured listings show first.';
 }
 function renderChips(){

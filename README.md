@@ -44,13 +44,35 @@ Model names change. Check your provider's model list and set `LLM_MODEL` to matc
 
 ## Adding paying businesses
 
-Edit `listings.json`. Each business: `n` name, `c` tab (job, biz, home, food, beauty, travel), `d` description, `a` area, `u` website, `f: 1` = Featured (shows first), `col`/`acc`/`tl` = preview colours and tagline.
+Edit `listings.json`. Each business:
 
-| Tier | Price | What they get |
+| Field | Meaning |
+|---|---|
+| `n` | Business name |
+| `c` | Tab: any, job, biz, home, food, beauty, travel |
+| `d` | Short description shown on the card |
+| `a` | Area, e.g. Liverpool |
+| `p` | Phone number, shows a **Call** button |
+| `u` | Website, shows a **Visit** button |
+| `f: 1` | **Featured**: shown first on its tab |
+| `pro: 1` | **Pro**: shown above Featured, and the AI names it inside answers when it fits |
+| `m` | Pro only: what the AI should say about them (hidden from the public) |
+| `col` / `acc` / `tl` | Preview colours and tagline |
+
+| Plan | Price | What they get |
 |---|---|---|
 | Basic | Free | Listed in their category |
-| Featured | $25/week | Top of their category, shown beside matching AI plans |
-| Pro | $79/week + $49 setup | Named in AI answers for their suburb, monthly leads report |
+| Featured | $25/week | Top of their category, Call and Website buttons, shown beside matching AI plans |
+| Pro | $79/week + $49 setup | Above Featured, named by the AI in answers, monthly leads report |
+
+## Leads report
+
+Every listing counts **Shown** (appeared under an answer), **Website taps**, **Calls** and **AI mentions**, per month.
+
+1. In your host, add `REPORT_KEY` = any long password you choose.
+2. Open `/report?key=YOUR_KEY` (add `&m=2026-12` for another month). Screenshot a business's row and send it to them each month.
+
+Stats are kept in memory and reset when a free server restarts. To keep them permanently for free, create a Redis database at upstash.com and add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
 ## Licence
 
