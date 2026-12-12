@@ -174,25 +174,8 @@ a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 </div>
 </section>
 
-<style>
-.plan{padding:44px 0}
-.plan h2{font-size:clamp(26px,3.5vw,38px);margin-bottom:6px}
-.days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:18px}
-.day{border-top:4px solid var(--brown);background:var(--sea);border-radius:0 0 10px 10px;padding:14px}
-.day b{color:var(--mag)}
-.goal{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
-.bar{flex:1 1 260px;height:14px;background:var(--line);border-radius:7px;overflow:hidden}
-.bar i{display:block;height:100%;background:var(--mag)}
-footer{padding:24px 0;font-size:14px;border-top:1px solid var(--line)}
-</style>
-<section class="plan" aria-labelledby="dh">
-<div class="wrap">
-<h2 id="dh">7-day launch plan: first paying listings</h2>
-<p>Target: 10 businesses × $25 a week = <b>$250 a week</b> recurring, plus $49 setup on Pro. That's realistic from walking in and messaging. Ads won't get you there in 7 days.</p>
-<div class="goal"><span>Week-1 target</span><div class="bar"><i style="width:0%" id="gb"></i></div><button type="button" id="gt" style="background:var(--ink);color:var(--land)" title="Tap to add a signed business">0 / 10 signed</button></div>
-<div class="days" id="days"></div>
-</div>
-</section>
+
+<style>footer{padding:24px 0;font-size:14px;border-top:1px solid var(--line)}</style>
 <footer><div class="wrap">SolveFirst is a StillForm Projects venture, Liverpool NSW. AI answers are guidance, not professional legal or financial advice.</div></footer>
 
 <script>
@@ -216,15 +199,7 @@ const tiers=[
  {t:"Featured",p:"$25",u:"/week",l:["Top of your category","Shown beside matching AI plans","Click-to-call and website link"],h:1},
  {t:"Pro",p:"$79",u:"/week",l:["Everything in Featured","Named in AI answers for your suburb","Monthly leads report","$49 setup"]}
 ];
-const days=[
- ["Day 1","Publish this page, share the link. List 40 local businesses: restaurants, tradies, salons, bookkeepers."],
- ["Day 2","Make 3 sample plans with the tool, one per category. Screenshot them for your pitch."],
- ["Day 3","Walk in to 15 shops in Liverpool and Harris Park. Offer week one free, then $25."],
- ["Day 4","Message 30 tradies and recruiters on Facebook groups and Instagram with a screenshot."],
- ["Day 5","Post in local community groups: free AI help for job seekers and small businesses."],
- ["Day 6","Follow up everyone from days 3–4. Ask for a yes or no. Collect payment by bank transfer."],
- ["Day 7","Count signed businesses, show their names on the page, ask each for one referral."]
-];
+
 function renderBiz(){
  const list=biz.filter(b=>mode==='news'||b.c===mode).sort((a,b)=>b.f-a.f);
  $('#biz').innerHTML=list.concat([{n:'Your business here',d:'Get shown first when locals ask about this. From $25 a week.',a:'',f:0,ad:1}]).map(b=>{
@@ -240,7 +215,6 @@ function renderChips(){
  $('#chips').innerHTML=examples[mode].map(e=>`<button type="button">${esc(e)}</button>`).join('');
 }
 $('#tiers').innerHTML=tiers.map(t=>`<div class="tier ${t.h?'hot':''}"><h3>${t.t}</h3><div class="p">${t.p}<small>${t.u}</small></div><ul>${t.l.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
-$('#days').innerHTML=days.map(d=>`<div class="day"><b>${d[0]}</b><div>${d[1]}</div></div>`).join('');
 document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click',()=>{
  mode=b.dataset.m;document.querySelectorAll('.modes button').forEach(x=>x.setAttribute('aria-pressed',x===b));
  renderChips();renderBiz();
@@ -258,7 +232,7 @@ $('#out').addEventListener('submit',async e=>{
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,loc:$('#loc').value,history:hist})});
   const v=await r.json();if(!r.ok)throw new Error(v.error||'Error');
-  w.textContent=v.reply;hist.push({role:'assistant',content:v.reply});
+  w.innerHTML=esc(v.reply).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');hist.push({role:'assistant',content:v.reply});
  }catch(err){w.textContent=err.message||'Could not get an answer. Try again.';hist.pop();}
  busy=false;$('#rq').focus();
 });
@@ -283,9 +257,6 @@ $('#lf').addEventListener('submit',e=>{e.preventDefault();
  $('#lmsg').textContent=`Thanks, ${$('#bn').value}. Request noted. Send your details to info@stillformprojects.com.au to lock in your spot.`;
  e.target.reset();
 });
-let signed=0;try{signed=+localStorage.getItem('sf_signed')||0}catch(e){}
-function goal(){$('#gb').style.width=Math.min(100,signed*10)+'%';$('#gt').textContent=signed+' / 10 signed';}
-$('#gt').addEventListener('click',()=>{signed=(signed+1)%11;try{localStorage.setItem('sf_signed',signed)}catch(e){}goal();});
 const ads=[
  {h:"StillForm Projects",p:"Driveways, retaining walls, fencing, turf, civil paving, landscaping and epoxy floors. Licensed, Sydney wide. Free quotes: info@stillformprojects.com.au",u:"https://stillformprojects.com.au",b:"Get a free quote"},
  {h:"Stayroo",p:"Holiday and short stays across Australia. Book direct with hosts and pay lower fees.",u:"https://stayroo.com.au",b:"Find a stay"},
@@ -294,7 +265,7 @@ const ads=[
 let ai=0;
 function showAd(){const a=ads[ai];$('#sh').textContent=a.h;$('#sp').textContent=a.p;const l=$('#sa');l.textContent=a.b;if(a.u){l.href=a.u;l.style.pointerEvents='';l.style.opacity='';}else{l.removeAttribute('href');l.style.pointerEvents='none';l.style.opacity='.6';}}
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches)setInterval(()=>{ai=(ai+1)%ads.length;showAd();},7000);
-goal();renderChips();renderBiz();
+renderChips();renderBiz();
 }
 </script>
 </body>
