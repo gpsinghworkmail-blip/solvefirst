@@ -138,6 +138,12 @@ a.biz:hover{transform:translateY(-2px);box-shadow:0 8px 20px #13242e22}
 .qf textarea{min-height:80px}
 .qf small{opacity:.7}
 .hp{position:absolute;left:-9999px}
+.sp{color:var(--mag);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.spbox{margin-top:12px;border:1.5px solid var(--mag);border-radius:12px;padding:12px 14px;background:var(--card);display:flex;flex-direction:column;gap:4px;white-space:normal}
+.spt{align-self:flex-start;font-size:12px;font-weight:700;color:#fff;background:var(--mag);border-radius:20px;padding:1px 9px}
+.spd{font-size:14px;opacity:.8}
+.spbox .acts{padding-top:6px}
+.acts button.quote2{min-height:40px;padding:0 14px;border-radius:8px;font-weight:600;background:var(--ink);color:var(--land)}
 .share{margin-top:12px;background:transparent;border:1.5px solid var(--line);color:var(--ink)}.acts .web{border:1.5px solid var(--mag);color:var(--mag)}
 .pv{border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:6px}
 .pb{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--sea);font-size:12px}
@@ -253,6 +259,20 @@ document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click'
 $('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('#q').value=e.target.textContent;$('#go').click();}});
 let ctl=null,hist=[],busy=false;
 function planText(v){return [v.summary,...(v.steps||[]).map((x,i)=>(i+1)+'. '+x),'Cost/time: '+(v.cost||''),'Avoid: '+(v.avoid||''),'Next hour: '+(v.today||'')].join('\n');}
+function paid(){return biz.filter(b=>(b.f||b.pro)&&(b.u||b.p));}
+const rx=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function lk(h){const L=[];const put=t=>{L.push(t);return '\u0001'+(L.length-1)+'\u0002';};
+ for(const b of paid()){const n=esc(b.n);const host=b.u?b.u.replace(/^https?:\/\//,'').replace(/\/$/,''):'';
+  const open=b.u?`<a class="sp" data-ev="web" data-n="${n}" href="${esc(b.u)}" target="_blank" rel="noopener">`:`<a class="sp" data-ev="call" data-n="${n}" href="tel:${esc(String(b.p).replace(/[^+\d]/g,''))}">`;
+  h=h.replace(new RegExp(rx(n),'i'),m=>put(open+m+'</a>'));
+  if(b.u&&host)h=h.replace(new RegExp('(?:https?:\\/\\/)?(?:www\\.)?'+rx(esc(host))+'\\/?','gi'),m=>put(open+m+'</a>'));}
+ return h.replace(/\u0001(\d+)\u0002/g,(m,k)=>L[k]);}
+function spBox(text){const t=String(text).toLowerCase();const hit=paid().filter(b=>t.includes(b.n.toLowerCase()));if(!hit.length)return '';
+ return hit.map(b=>{const n=esc(b.n);const host=b.u?b.u.replace(/^https?:\/\//,'').replace(/\/$/,''):'';
+  return `<div class="spbox"><span class="spt">Sponsored</span><b>${n}</b>${b.d?`<span class="spd">${esc(b.d)}</span>`:''}<div class="acts">${b.u?`<a class="web" data-ev="web" data-n="${n}" href="${esc(b.u)}" target="_blank" rel="noopener">Visit ${esc(host)} &rarr;</a>`:''}${b.p?`<a class="call" data-ev="call" data-n="${n}" href="tel:${esc(String(b.p).replace(/[^+\d]/g,''))}">Call ${esc(b.p)}</a>`:''}<button type="button" class="quote2" data-q2="${n}">Get a quote</button></div></div>`;}).join('');}
+document.addEventListener('click',e=>{const q=e.target.closest('button.quote2');if(!q)return;
+ const card=[...document.querySelectorAll('button.quote')].find(x=>x.dataset.q===q.dataset.q2);
+ if(card){card.closest('.biz').scrollIntoView({behavior:'smooth',block:'center'});if(!card.closest('.biz').querySelector('.qbox').innerHTML)card.click();}});
 function addMsg(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.textContent=text;$('#thread').appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});return d;}
 $('#out').addEventListener('submit',async e=>{
  if(e.target.id!=='rf')return;
@@ -263,7 +283,7 @@ $('#out').addEventListener('submit',async e=>{
  try{
   const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,loc:$('#loc').value,history:hist})});
   const v=await r.json();if(!r.ok)throw new Error(v.error||'Error');
-  w.innerHTML=esc(v.reply).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');hist.push({role:'assistant',content:v.reply});
+  w.innerHTML=lk(esc(v.reply).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,''))+spBox(v.reply);hist.push({role:'assistant',content:v.reply});
  }catch(err){w.textContent=err.message||'Could not get an answer. Try again.';hist.pop();}
  busy=false;$('#rq').focus();
 });
@@ -276,7 +296,7 @@ $('#go').addEventListener('click',async()=>{
   const v=await r.json();
   if(!r.ok)throw new Error(v.error||'Error');
   const news=(v.headlines||[]).filter(h=>/^https:\/\//.test(h.link)).map(h=>`<li><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></li>`).join('');
-  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}<p class="hint">Not quite right? Reply below to keep working on it.</p><div class="thread" id="thread"></div><form class="reply" id="rf"><input id="rq" placeholder="e.g. I don't have a car, what else can I do?" aria-label="Your reply" autocomplete="off"><button>Send</button></form><button type="button" class="share" id="share">Share this plan</button>`;
+  $('#out').innerHTML=`<div class="sum">${lk(esc(v.summary||''))}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${lk(esc(s))}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${lk(esc(v.cost||'-'))}</div><div><b>Avoid</b>${lk(esc(v.avoid||'-'))}</div><div><b>Do in the next hour</b>${lk(esc(v.today||'-'))}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}${spBox([v.summary,...(v.steps||[]),v.cost,v.avoid,v.today].join(' '))}<p class="hint">Not quite right? Reply below to keep working on it.</p><div class="thread" id="thread"></div><form class="reply" id="rf"><input id="rq" placeholder="e.g. I don't have a car, what else can I do?" aria-label="Your reply" autocomplete="off"><button>Send</button></form><button type="button" class="share" id="share">Share this plan</button>`;
   hist=[{role:'user',content:q},{role:'assistant',content:planText(v)}];
   renderBiz();
  }catch(e){
