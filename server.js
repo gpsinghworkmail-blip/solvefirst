@@ -11,7 +11,7 @@ const dir = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
 const BASE = process.env.LLM_BASE_URL || "https://openrouter.ai/api/v1";
 const KEY = process.env.LLM_API_KEY || "";
-const MODEL = process.env.LLM_MODEL || "meta-llama/llama-3.3-70b-instruct";
+const MODEL = process.env.LLM_MODEL || "openai/gpt-oss-120b";
 const LIMIT = +(process.env.RATE_LIMIT_PER_HOUR || 20);
 
 const who = {
@@ -51,16 +51,34 @@ async function news(q, loc) {
   return items.filter((i) => i.title);
 }
 
-async function llm(prompt) {
+async function complete(messages) {
   const r = await fetch(`${BASE}/chat/completions`, {
     method: "POST",
     headers: { "content-type": "application/json", ...(KEY && { authorization: `Bearer ${KEY}` }) },
-    body: JSON.stringify({ model: MODEL, temperature: 0.4, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: MODEL, temperature: 0.4, messages }),
   });
   if (!r.ok) throw new Error(`LLM ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  const text = (await r.json()).choices?.[0]?.message?.content || "";
+  return (await r.json()).choices?.[0]?.message?.content || "";
+}
+
+async function llm(prompt) {
+  const text = await complete([{ role: "user", content: prompt }]);
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   return JSON.parse(json);
+}
+
+// Follow-up brainstorming: keeps the whole conversation
+async function chat({ mode = "job", loc = "", history = [] }) {
+  if (!who[mode]) mode = "job";
+  const msgs = (Array.isArray(history) ? history : []).slice(-12)
+    .filter((m) => m && (m.role === "user" || m.role === "assistant"))
+    .map((m) => ({ role: m.role, content: String(m.content).slice(0, 3000) }));
+  if (!msgs.length || msgs[msgs.length - 1].role !== "user") throw new Error("Nothing to answer");
+  const system = `You are SolveFirst, a practical problem solver for ${who[mode]}. Location: ${String(loc).slice(0, 80) || "unknown"}.
+You are continuing a conversation about the user's problem. Brainstorm with them until it is solved: answer their follow-up directly, adapt the plan to new details, offer cheaper or faster options, and ask one short question if a key detail is missing.
+${sponsor[mode] || ""}Reply in the same language as the user. Plain text, short paragraphs or a few lines starting with "- ". Under 180 words. Be specific to their location. Never invent news or facts.`;
+  const reply = await complete([{ role: "system", content: system }, ...msgs]);
+  return { reply: reply.trim() };
 }
 
 async function solve({ mode = "job", q = "", loc = "" }) {
@@ -92,6 +110,11 @@ http.createServer(async (req, res) => {
       if (!allowed(ip)) return send(res, 429, { error: "Too many requests. Try again in an hour." });
       let body = ""; for await (const c of req) { body += c; if (body.length > 10000) break; }
       return send(res, 200, await solve(JSON.parse(body || "{}")));
+    }
+    if (req.method === "POST" && req.url === "/api/chat") {
+      if (!allowed(ip)) return send(res, 429, { error: "Too many requests. Try again in an hour." });
+      let body = ""; for await (const c of req) { body += c; if (body.length > 40000) break; }
+      return send(res, 200, await chat(JSON.parse(body || "{}")));
     }
     if (req.url === "/api/listings") {
       const list = JSON.parse(await readFile(path.join(dir, "listings.json"), "utf8"));

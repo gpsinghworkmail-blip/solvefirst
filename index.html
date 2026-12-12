@@ -56,6 +56,14 @@ textarea{width:100%;min-height:110px;border:1.5px solid var(--line);border-radiu
 .meta b{display:block;font-size:13px;color:var(--brown)}
 .note{font-size:13px;opacity:.75}
 .err{color:var(--mag);font-weight:600}
+.thread{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:10px 14px;border-radius:12px;max-width:92%;white-space:pre-wrap;font-size:15px}
+.msg.u{align-self:flex-end;background:var(--mag);color:#fff}
+.msg.a{align-self:flex-start;background:var(--sea)}
+.reply{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.reply input{flex:1 1 200px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:var(--card);color:var(--ink)}
+.reply button{background:var(--ink);color:var(--land)}
+.hint{font-size:13px;opacity:.7;margin-top:14px}
 </style>
 <header class="top">
 <svg class="contour" viewBox="0 0 1200 500" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#a8551b" stroke-width="1.2"><path d="M-20 420 C200 360 330 470 560 400 S920 300 1220 380"/><path d="M-20 380 C220 320 340 420 570 355 S930 250 1220 330"/><path d="M-20 340 C240 280 360 380 590 310 S940 200 1220 280"/><path d="M-20 120 C180 60 420 160 640 90 S1000 20 1220 70"/><path d="M-20 80 C200 20 430 120 650 50 S1010 -10 1220 30"/></g><path d="M80 450 C300 300 500 340 700 220 S1000 120 1150 60" fill="none" stroke="#d6127e" stroke-width="3" stroke-dasharray="10 8"/></svg>
@@ -238,7 +246,22 @@ document.querySelectorAll('.modes button').forEach(b=>b.addEventListener('click'
  renderChips();renderBiz();
 }));
 $('#chips').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('#q').value=e.target.textContent;$('#go').click();}});
-let ctl=null;
+let ctl=null,hist=[],busy=false;
+function planText(v){return [v.summary,...(v.steps||[]).map((x,i)=>(i+1)+'. '+x),'Cost/time: '+(v.cost||''),'Avoid: '+(v.avoid||''),'Next hour: '+(v.today||'')].join('\n');}
+function addMsg(role,text){const d=document.createElement('div');d.className='msg '+(role==='user'?'u':'a');d.textContent=text;$('#thread').appendChild(d);d.scrollIntoView({block:'nearest',behavior:'smooth'});return d;}
+$('#out').addEventListener('submit',async e=>{
+ if(e.target.id!=='rf')return;
+ e.preventDefault();
+ const t=$('#rq').value.trim();if(!t||busy)return;
+ busy=true;$('#rq').value='';addMsg('user',t);hist.push({role:'user',content:t});
+ const w=addMsg('assistant','Thinking…');
+ try{
+  const r=await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode,loc:$('#loc').value,history:hist})});
+  const v=await r.json();if(!r.ok)throw new Error(v.error||'Error');
+  w.textContent=v.reply;hist.push({role:'assistant',content:v.reply});
+ }catch(err){w.textContent=err.message||'Could not get an answer. Try again.';hist.pop();}
+ busy=false;$('#rq').focus();
+});
 $('#go').addEventListener('click',async()=>{
  const q=$('#q').value.trim();if(!q)return;
  if(ctl)ctl.abort();ctl=new AbortController();
@@ -248,7 +271,8 @@ $('#go').addEventListener('click',async()=>{
   const v=await r.json();
   if(!r.ok)throw new Error(v.error||'Error');
   const news=(v.headlines||[]).filter(h=>/^https:\/\//.test(h.link)).map(h=>`<li><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.title)}</a></li>`).join('');
-  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}`;
+  $('#out').innerHTML=`<div class="sum">${esc(v.summary||'')}</div><ol class="steps">${(v.steps||[]).map((s,i)=>`<li><span class="dot">${i+1}</span>${esc(s)}</li>`).join('')}</ol><div class="meta"><div><b>Cost / time</b>${esc(v.cost||'-')}</div><div><b>Avoid</b>${esc(v.avoid||'-')}</div><div><b>Do in the next hour</b>${esc(v.today||'-')}</div></div>${news?`<h3 style="margin-top:14px;font-size:17px">Sources</h3><ul>${news}</ul>`:''}<p class="hint">Not quite right? Reply below to keep working on it.</p><div class="thread" id="thread"></div><form class="reply" id="rf"><input id="rq" placeholder="e.g. I don't have a car, what else can I do?" aria-label="Your reply" autocomplete="off"><button>Send</button></form>`;
+  hist=[{role:'user',content:q},{role:'assistant',content:planText(v)}];
   renderBiz();
  }catch(e){
   if(e&&e.name==='AbortError')return;

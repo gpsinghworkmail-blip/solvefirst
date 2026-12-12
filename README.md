@@ -5,6 +5,7 @@ Open-source AI problem solver. Anyone, anywhere, in any language, can type a pro
 - **Job search**: how to land the job, with real platforms and programs for your city
 - **Business problem**: pricing, quiet trade, customers ghosting, cash flow
 - **Home & trade job**: what's wrong, what it costs, what to avoid
+- **Follow-up chat**: reply under any plan to keep brainstorming until it is solved
 - **News: what it means for me**: live headlines (Google News) turned into plain advice, with source links
 
 Below every plan, **local businesses who can help** are shown, with **Featured (paid) listings first**. That's the earning model.
@@ -27,7 +28,7 @@ Open http://localhost:3000
 | Option | Cost | Set |
 |---|---|---|
 | OpenRouter | Free models available, paid ones from cents per 1,000 answers | `LLM_BASE_URL=https://openrouter.ai/api/v1` |
-| Groq | Free tier, very fast | `LLM_BASE_URL=https://api.groq.com/openai/v1` `LLM_MODEL=llama-3.3-70b-versatile` |
+| Groq | Free tier, very fast | `LLM_BASE_URL=https://api.groq.com/openai/v1` `LLM_MODEL=openai/gpt-oss-120b` |
 | Ollama on your own computer | $0, fully offline | `LLM_BASE_URL=http://localhost:11434/v1` `LLM_MODEL=llama3.1` |
 
 Model names change. Check your provider's model list and set `LLM_MODEL` to match.
