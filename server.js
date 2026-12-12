@@ -90,6 +90,16 @@ async function getItems(key) {
   return a.map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean).reverse();
 }
 const clean = (x, n = 300) => String(x ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+// Paid mentions must be disclosed: add "(sponsored)" after the first mention of each Pro name if the AI left it out
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function disclose(text, names) {
+  let t = String(text);
+  for (const n of names) {
+    const re = new RegExp(reEsc(n) + "(?!\\s*\\(sponsored)", "i");
+    if (new RegExp(reEsc(n), "i").test(t) && !new RegExp(reEsc(n) + "\\s*\\(sponsored", "i").test(t)) t = t.replace(re, (m) => m + " (sponsored)");
+  }
+  return t;
+}
 const escH = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 async function reportPage(m) {
   const st = await stats(m), list = await listings();
@@ -161,7 +171,7 @@ You are continuing a conversation about the user's problem. Brainstorm with them
 ${sp.text}For medical, legal or financial questions give practical general guidance and say when to see a professional; if anyone is in danger, tell them to call 000 (in Australia) or their local emergency number first. Reply in the same language as the user. Plain text, short paragraphs or a few lines starting with "- ". Under 180 words. Be specific to their location. Never invent news or facts.`;
   const reply = await complete([{ role: "system", content: system }, ...msgs]);
   for (const n of sp.names) if (reply.toLowerCase().includes(n.toLowerCase())) bump(n, "ai");
-  return { reply: reply.trim() };
+  return { reply: disclose(reply.trim(), sp.names) };
 }
 
 async function solve({ mode = "any", q = "", loc = "" }) {
@@ -181,6 +191,10 @@ Return ONLY JSON: {"summary":"one sentence diagnosis","steps":["5 to 7 concrete 
   const plan = await llm(prompt);
   const all = JSON.stringify(plan).toLowerCase();
   for (const n of sp.names) if (all.includes(n.toLowerCase())) bump(n, "ai");
+  for (const k of ["summary", "steps", "cost", "avoid", "today"]) {
+    if (Array.isArray(plan[k])) plan[k] = plan[k].map((x) => { const y = disclose(x, sp.names); return y; });
+    else if (typeof plan[k] === "string") plan[k] = disclose(plan[k], sp.names);
+  }
   return { ...plan, headlines };
 }
 
